@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopVibe — Multi-Category Online Store</title>
+    <!-- Link to the clean CSS file -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header" id="header">
+        <div class="header-top">
+            🚀 Free shipping on orders over <span>$50</span> &nbsp;|&nbsp; ⚡ Flash Sale: Up to 40% off!
+        </div>
+        <nav class="navbar">
+            <a class="logo" href="#" onclick="resetStore()">
+                <div class="logo-icon">🛒</div> ShopVibe
+            </a>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search products..." oninput="handleSearch()">
+                <button class="search-btn">🔍</button>
+            </div>
+            <div class="nav-actions">
+                <button class="cart-btn" onclick="toggleCart()">
+                    🛒 Cart <span class="cart-badge" id="cartBadge">0</span>
+                </button>
+            </div>
+        </nav>
+        <div class="category-nav">
+            <div class="category-nav-inner" id="categoryNav"></div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="section-header">
+            <h2 class="section-title" id="sectionTitle">🛍️ All Products</h2>
+            <span class="results-count" id="resultsCount"></span>
+        </div>
+        <div class="products-grid" id="productsGrid"></div>
+    </main>
+
+    <div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+    <aside class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">
+            <h3>🛒 Your Cart</h3>
+            <button class="cart-close-btn" onclick="toggleCart()">✕</button>
+        </div>
+        <div class="cart-items" id="cartItems">
+            <div class="cart-empty"><span class="empty-icon">🛍️</span><p>Your cart is empty</p></div>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total"><span>Total:</span><span id="cartTotal">$0.00</span></div>
+            <button class="checkout-btn" id="checkoutBtn" disabled onclick="openCheckoutForm()">Proceed to Checkout</button>
+            <button class="clear-cart-btn" onclick="clearCart()">Clear Cart</button>
+        </div>
+    </aside>
+
+    <div class="modal-overlay" id="checkoutFormModal">
+        <div class="modal">
+            <h2>📝 Shipping Information</h2>
+            <form id="customerForm" onsubmit="placeOrder(event)">
+                <div class="form-group"><label for="fullName">Full Name *</label><input type="text" id="fullName" placeholder="John Doe" required></div>
+                <div class="form-group"><label for="address">Address *</label><input type="text" id="address" placeholder="123 Main St, City" required></div>
+                <div class="form-group"><label for="phone">Phone Number *</label><input type="tel" id="phone" placeholder="+1 234 567 890" required></div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeCheckoutForm()">Cancel</button>
+                    <button type="submit" class="btn-place-order">Place Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirmationModal">
+        <div class="modal confirmation-content">
+            <span class="modal-icon">🎉</span>
+            <h2>Order Confirmed!</h2>
+            <p>Thank you for your purchase. Your order will be shipped within 2-3 business days.</p>
+            <button class="btn-place-order" onclick="closeConfirmation()" style="width:auto; padding:12px 32px;">Continue Shopping</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Added to cart ✓</div>
+
+    <script>
+        // =============================================
+        // 📦 PRODUCT DATA – EDIT HERE FOR YOUR STORE
+        // =============================================
+        const products = [
+            // Electronics
+            { id: 1, name: "Wireless Noise-Canceling Headphones", category: "electronics", price: 89.99, oldPrice: 129.99, rating: 4.8, reviews: 2341, badge: "sale", image: "🎧", color: "#eef2ff" },
+            { id: 2, name: "Ultra-Slim 15.6\" Laptop Pro", category: "electronics", price: 1099.00, oldPrice: null, rating: 4.9, reviews: 876, badge: "new", image: "💻", color: "#f0f4ff" },
+            { id: 3, name: "Smartwatch Series X with GPS", category: "electronics", price: 249.99, oldPrice: 299.99, rating: 4.6, reviews: 1502, badge: "sale", image: "⌚", color: "#fff7ed" },
+            { id: 4, name: "Bluetooth Portable Speaker", category: "electronics", price: 45.99, oldPrice: null, rating: 4.5, reviews: 3210, badge: null, image: "🔊", color: "#ecfdf5" },
+            // Clothing
+            { id: 9, name: "Premium Cotton Classic T-Shirt", category: "clothing", price: 24.99, oldPrice: 34.99, rating: 4.6, reviews: 5678, badge: "sale", image: "👕", color: "#fef2f2" },
+            { id: 10, name: "Slim Fit Stretch Denim Jeans", category: "clothing", price: 59.99, oldPrice: null, rating: 4.4, reviews: 1230, badge: null, image: "👖", color: "#f0f4ff" },
+            // Home & Kitchen
+            { id: 15, name: "Stainless Steel Chef's Knife Set", category: "home-kitchen", price: 79.99, oldPrice: 109.99, rating: 4.9, reviews: 1876, badge: "sale", image: "🔪", color: "#f8fafc" },
+            { id: 16, name: "Non-Stick Ceramic Cookware Set", category: "home-kitchen", price: 149.99, oldPrice: null, rating: 4.7, reviews: 654, badge: "new", image: "🍳", color: "#fff7ed" },
+            // Sports & Outdoors
+            { id: 20, name: "Foldable Yoga Mat Premium", category: "sports", price: 39.99, oldPrice: null, rating: 4.6, reviews: 2890, badge: null, image: "🧘", color: "#ecfdf5" },
+            { id: 21, name: "Adjustable Dumbbell Set 20kg", category: "sports", price: 179.99, oldPrice: 229.99, rating: 4.8, reviews: 1567, badge: "sale", image: "🏋️", color: "#f1f5f9" },
+            // Books
+            { id: 25, name: "Bestselling Fiction Novel 2024", category: "books", price: 14.99, oldPrice: 19.99, rating: 4.8, reviews: 8900, badge: "sale", image: "📖", color: "#fffbea" },
+            { id: 26, name: "Complete Guide to Web Development", category: "books", price: 39.99, oldPrice: null, rating: 4.9, reviews: 2340, badge: "new", image: "📚", color: "#f0f4ff" },
+        ];
+
+        // =============================================
+        // 📂 CATEGORIES – EDIT TABS HERE
+        // =============================================
+        const categories = [
+            { key: 'all', label: 'All Products', emoji: '🛍️' },
+            { key: 'electronics', label: 'Electronics', emoji: '⚡' },
+            { key: 'clothing', label: 'Clothing', emoji: '👕' },
+            { key: 'home-kitchen', label: 'Home & Kitchen', emoji: '🏠' },
+            { key: 'sports', label: 'Sports & Outdoors', emoji: '🏃' },
+            { key: 'books', label: 'Books', emoji: '📚' },
+        ];
+
+        // ============ STATE ============
+        let cart = [];
+        let activeCategory = 'all';
+        let searchQuery = '';
+
+        function loadCart() {
+            const saved = localStorage.getItem('shopvibe_cart');
+            if (saved) { try { cart = JSON.parse(saved); } catch (e) { cart = []; } }
+        }
+        function saveCart() { localStorage.setItem('shopvibe_cart', JSON.stringify(cart)); }
+
+        function getFilteredProducts() {
+            let filtered = products;
+            if (activeCategory !== 'all') filtered = filtered.filter(p => p.category === activeCategory);
+            if (searchQuery.trim()) {
+                const q = searchQuery.trim().toLowerCase();
+                filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+            }
+            return filtered;
+        }
+
+        function renderCategoryNav() {
+            const nav = document.getElementById('categoryNav');
+            nav.innerHTML = categories.map(cat => `
+                <button class="category-tab ${activeCategory === cat.key ? 'active' : ''}" onclick="setCategory('${cat.key}')">
+                    <span class="cat-emoji">${cat.emoji}</span> ${cat.label}
+                </button>
+            `).join('');
+        }
+
+        function renderProducts() {
+            const filtered = getFilteredProducts();
+            const grid = document.getElementById('productsGrid');
+            const countEl = document.getElementById('resultsCount');
+            const titleEl = document.getElementById('sectionTitle');
+            const catObj = categories.find(c => c.key === activeCategory);
+
+            if (activeCategory === 'all' && !searchQuery) titleEl.textContent = '🛍️ All Products';
+            else if (searchQuery) titleEl.textContent = `🔍 Results for "${searchQuery}"`;
+            else titleEl.textContent = `${catObj.emoji} ${catObj.label}`;
+            countEl.textContent = `${filtered.length} product${filtered.length !== 1 ? 's' : ''} found`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:60px 20px; color:#94a3b8;">
+                    <span style="font-size:4rem;">📦</span><h3>No products found</h3><p>Try a different search or category.</p></div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const inCart = cart.find(c => c.id === p.id);
+                const inCartQty = inCart ? inCart.qty : 0;
+                const isImage = p.image && /\.(jpeg|jpg|gif|png|webp|svg)$/i.test(p.image);
+
+                return `
+                <div class="product-card">
+                    <div class="product-image" style="background: ${p.color || '#f0f4ff'};">
+                        ${p.badge ? `<span class="product-badge ${p.badge}">${p.badge === 'sale' ? 'SALE' : 'NEW'}</span>` : ''}
+                        ${isImage
+                            ? `<img src="${p.image}" alt="${p.name}" />`
+                            : `<span style="font-size:4.5rem;">${p.image}</span>`
+                        }
+                    </div>
+                    <div class="product-info">
+                        <span class="product-category-label">${p.category.replace('-',' & ')}</span>
+                        <h3 class="product-name">${p.name}</h3>
+                        <div class="product-rating">
+                            ${'★'.repeat(Math.floor(p.rating))}${p.rating % 1 >= 0.5 ? '½' : ''}
+                            <span>(${p.reviews.toLocaleString()})</span>
+                        </div>
+                        <div class="product-price-row">
+                            <span class="product-price">$${p.price.toFixed(2)}</span>
+                            ${p.oldPrice ? `<span class="product-price-old">$${p.oldPrice.toFixed(2)}</span>` : ''}
+                        </div>
+                        <button class="add-to-cart-btn ${inCartQty > 0 ? 'in-cart' : ''}" onclick="addToCart(${p.id}); event.stopPropagation();">
+                            ${inCartQty > 0 ? `✓ In Cart (${inCartQty})` : 'Add to Cart'}
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderCart() {
+            const cartItemsEl = document.getElementById('cartItems');
+            const cartTotalEl = document.getElementById('cartTotal');
+            const cartBadge = document.getElementById('cartBadge');
+            const checkoutBtn = document.getElementById('checkoutBtn');
+            const totalItems = cart.reduce((s, i) => s + i.qty, 0);
+            const totalPrice = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+            cartBadge.textContent = totalItems;
+            if (totalItems > 0) { cartBadge.classList.add('bump'); setTimeout(() => cartBadge.classList.remove('bump'), 300); }
+            checkoutBtn.disabled = cart.length === 0;
+            cartTotalEl.textContent = `$${totalPrice.toFixed(2)}`;
+
+            if (cart.length === 0) {
+                cartItemsEl.innerHTML = `<div class="cart-empty"><span class="empty-icon">🛍️</span><p>Your cart is empty</p></div>`;
+            } else {
+                cartItemsEl.innerHTML = cart.map(item => {
+                    const isImage = item.image && /\.(jpeg|jpg|gif|png|webp|svg)$/i.test(item.image);
+                    return `
+                    <div class="cart-item">
+                        <div class="cart-item-image" style="background: ${item.color || '#eef2ff'};">
+                            ${isImage ? `<img src="${item.image}" alt="${item.name}" />` : `<span style="font-size:1.6rem;">${item.image}</span>`}
+                        </div>
+                        <div class="cart-item-details">
+                            <div class="cart-item-name">${item.name}</div>
+                            <div class="cart-item-price">$${item.price.toFixed(2)}</div>
+                            <div class="cart-item-qty">
+                                <button class="qty-btn" onclick="updateCartQty(${item.id}, ${item.qty - 1})">−</button>
+                                <span class="qty-num">${item.qty}</span>
+                                <button class="qty-btn" onclick="updateCartQty(${item.id}, ${item.qty + 1})">+</button>
+                            </div>
+                        </div>
+                        <button class="cart-item-remove" onclick="removeFromCart(${item.id})">🗑️</button>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function renderAll() { renderCategoryNav(); renderProducts(); renderCart(); }
+
+        function setCategory(catKey) { activeCategory = catKey; searchQuery = ''; document.getElementById('searchInput').value = ''; renderAll(); }
+        function handleSearch() { searchQuery = document.getElementById('searchInput').value; activeCategory = 'all'; renderAll(); }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            const existing = cart.find(c => c.id === productId);
+            if (existing) existing.qty += 1;
+            else cart.push({ id: product.id, name: product.name, price: product.price, image: product.image, color: product.color, qty: 1 });
+            saveCart(); renderAll(); showToast('Added to cart ✓');
+        }
+
+        function updateCartQty(productId, newQty) {
+            if (newQty <= 0) { removeFromCart(productId); return; }
+            const item = cart.find(c => c.id === productId);
+            if (item) item.qty = newQty;
+            saveCart(); renderAll();
+        }
+
+        function removeFromCart(productId) { cart = cart.filter(c => c.id !== productId); saveCart(); renderAll(); showToast('Removed from cart'); }
+
+        function clearCart() {
+            if (cart.length === 0) return;
+            if (confirm('Clear your entire cart?')) { cart = []; saveCart(); renderAll(); showToast('Cart cleared'); }
+        }
+
+        function toggleCart() {
+            const sidebar = document.getElementById('cartSidebar');
+            const overlay = document.getElementById('cartOverlay');
+            const isOpen = sidebar.classList.contains('open');
+            if (isOpen) { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow = ''; }
+            else { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow = 'hidden'; }
+        }
+
+        function openCheckoutForm() {
+            if (cart.length === 0) return;
+            document.getElementById('cartSidebar').classList.remove('open');
+            document.getElementById('cartOverlay').classList.remove('open');
+            document.body.style.overflow = 'hidden';
+            document.getElementById('checkoutFormModal').classList.add('open');
+            document.getElementById('customerForm').reset();
+        }
+
+        function closeCheckoutForm() { document.getElementById('checkoutFormModal').classList.remove('open'); document.body.style.overflow = ''; }
+
+        function placeOrder(event) {
+            event.preventDefault();
+            const name = document.getElementById('fullName').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            console.log('Order placed by:', { name, address, phone });
+            closeCheckoutForm();
+            cart = []; saveCart(); renderAll();
+            document.getElementById('confirmationModal').classList.add('open');
+        }
+
+        function closeConfirmation() { document.getElementById('confirmationModal').classList.remove('open'); document.body.style.overflow = ''; }
+
+        function resetStore() { activeCategory = 'all'; searchQuery = ''; document.getElementById('searchInput').value = ''; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg; toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // Init
+        document.getElementById('checkoutFormModal').addEventListener('click', function(e) { if (e.target === this) closeCheckoutForm(); });
+        document.getElementById('confirmationModal').addEventListener('click', function(e) { if (e.target === this) closeConfirmation(); });
+
+        loadCart();
+        renderAll();
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('cartSidebar').classList.contains('open')) toggleCart();
+                if (document.getElementById('checkoutFormModal').classList.contains('open')) closeCheckoutForm();
+                if (document.getElementById('confirmationModal').classList.contains('open')) closeConfirmation();
+            }
+        });
+        window.addEventListener('scroll', () => document.getElementById('header').classList.toggle('scrolled', window.scrollY > 10));
+    </script>
+</body>
+</html>
